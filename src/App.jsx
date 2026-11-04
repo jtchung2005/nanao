@@ -496,8 +496,6 @@ export default function App() {
             fontSize={fontSize} onFontSize={setFontSize}
             nodeScale={nodeScale} onNodeScale={setNodeScale}
             charge={charge} onCharge={setCharge}
-            spatialMode={spatialMode} onSpatialMode={setSpatialMode}
-            geoCount={spatialInfo.count}
             onReset={resetGraphControl}
           />
         </div>

@@ -1,14 +1,14 @@
 import React from 'react';
 
 /**
- * 圖譜控制面板：文字大小 / 節點大小 / 節點斥力 三個滑軌。
+ * 圖譜控制面板：文字大小 / 節點大小 / 節點距離 三個滑軌。
+ * 空間定位維持預設開啟，不再提供觀眾切換。
  * 由 App 控管 state，傳入 onChange。
  */
 export default function GraphControl({
   fontSize, onFontSize,
   nodeScale, onNodeScale,
   charge, onCharge,
-  spatialMode, onSpatialMode, geoCount = 0,
   open, onToggleOpen,
   onReset,
   style = {},
@@ -46,30 +46,6 @@ export default function GraphControl({
         </div>
       </div>
 
-      {onSpatialMode && (
-        <label
-          style={{
-            display: 'flex', alignItems: 'center', gap: 8,
-            padding: '4px 6px', borderRadius: 4,
-            background: spatialMode ? 'var(--breakthrough-soft)' : 'transparent',
-            cursor: geoCount > 0 ? 'pointer' : 'not-allowed',
-            opacity: geoCount > 0 ? 1 : 0.5,
-          }}
-          title={geoCount > 0 ? `將 ${geoCount} 個有經緯度的節點以地理位置擺放` : '無任何節點具有經緯度'}
-        >
-          <input
-            type="checkbox"
-            checked={!!spatialMode}
-            disabled={geoCount === 0}
-            onChange={(e) => onSpatialMode(e.target.checked)}
-            style={{ accentColor: 'var(--breakthrough)' }}
-          />
-          <span className="caption" style={{ flex: 1, fontWeight: 600 }}>空間定位</span>
-          <span className="tiny num" style={{ color: 'var(--ink-faint)' }}>{geoCount} 點</span>
-        </label>
-      )}
-      <hr className="divider" style={{ margin: '0' }} />
-
       <Slider
         label="文字大小"
         value={fontSize}
@@ -86,7 +62,7 @@ export default function GraphControl({
         format={(v) => v.toFixed(2)}
       />
       <Slider
-        label="節點斥力"
+        label="節點距離"
         value={Math.abs(charge)}
         min={80} max={1000} step={20}
         onChange={(v) => onCharge(-v)}
