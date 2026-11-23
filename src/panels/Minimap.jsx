@@ -58,7 +58,7 @@ export default function Minimap({ graph, width = 160, height = 110, bottomOffset
     const vh = graph.height / t.k;
     const vx = -t.x / t.k;
     const vy = -t.y / t.k;
-    ctx.strokeStyle = 'rgba(42,38,32,0.7)';
+    ctx.strokeStyle = 'rgba(67,83,72,0.7)';
     ctx.lineWidth = 1.2;
     ctx.strokeRect(vx * scale + ox, vy * scale + oy, vw * scale, vh * scale);
   });
@@ -88,7 +88,7 @@ export default function Minimap({ graph, width = 160, height = 110, bottomOffset
         style={{
           position: 'absolute', top: 2, right: 2, zIndex: 1,
           width: 16, height: 16, padding: 0, border: 0,
-          background: 'rgba(244,238,224,0.7)', color: 'var(--ink-secondary)',
+          background: 'rgba(238,242,236,0.75)', color: 'var(--ink-secondary)',
           borderRadius: 3, cursor: 'pointer', fontSize: 12, lineHeight: '14px',
         }}
       >×</button>

@@ -53,7 +53,7 @@ export default function LabelLayer({ graph, width, height, highlightIds = null, 
             fontSize: fontSize + Math.min(2, k - 0.7),
             color: 'var(--ink-primary)',
             whiteSpace: 'nowrap',
-            textShadow: '0 0 3px rgba(244,238,224,0.95), 0 0 3px rgba(244,238,224,0.95)',
+            textShadow: '0 0 3px rgba(238,242,236,0.95), 0 0 3px rgba(238,242,236,0.95)',
             opacity: onlyHighlight ? 1 : Math.min(1, (k - 0.5) * 1.5),
           }}
         >

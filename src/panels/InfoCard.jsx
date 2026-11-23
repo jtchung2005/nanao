@@ -241,7 +241,7 @@ export default function InfoCard({
               fontSize: 'calc(12px * var(--ui-text-scale))',
               fontWeight: 600,
               color: '#FFFFFF',
-              backgroundColor: '#2D5A3F',
+              backgroundColor: '#435348',
               padding: '6px 12px',
               borderRadius: 6,
               textDecoration: 'none',
@@ -285,6 +285,7 @@ export default function InfoCard({
                       justifyContent: 'flex-start',
                       textAlign: 'left',
                       padding: '6px 10px',
+                      borderRadius: 9,
                       fontSize: 'calc(13px * var(--ui-text-scale))',
                       cursor: 'pointer',
                       width: '100%'

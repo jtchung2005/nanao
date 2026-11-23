@@ -45,12 +45,15 @@ export function drawNode(ctx, node, opts = {}) {
     ctx.fill();
   }
 
-  // 主形狀
+  // 外圈淡光暈（博物館節點的 box-shadow 光圈）
+  ctx.fillStyle = withAlpha(color, isHover || isSelected ? 0.28 : 0.18);
+  drawShape(ctx, node.meta_group, x, y, r + 4);
+  ctx.fill();
+
+  // 主形狀：白色細描邊取代原本的墨色外框
   ctx.fillStyle = color;
-  ctx.strokeStyle = isSelected
-    ? resolveColor('--breakthrough')
-    : resolveColor('--ink-primary', 0.75);
-  ctx.lineWidth = isSelected ? 2.5 : (isHover ? 1.8 : 1.0);
+  ctx.strokeStyle = isSelected ? resolveColor('--breakthrough') : 'rgba(251,248,238,0.95)';
+  ctx.lineWidth = isSelected ? 2.5 : (isHover ? 2 : 1.4);
 
   drawShape(ctx, node.meta_group, x, y, r);
   ctx.fill();
@@ -105,6 +108,13 @@ function drawShape(ctx, metaGroup, x, y, r) {
   }
 }
 
+function withAlpha(hex, alpha) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return hex;
+  const v = parseInt(m[1], 16);
+  return `rgba(${(v >> 16) & 255},${(v >> 8) & 255},${v & 255},${alpha})`;
+}
+
 function roundRect(ctx, x, y, w, h, r) {
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -152,7 +162,7 @@ export function drawEdge(ctx, link, opts = {}) {
   ctx.save();
   if (isDimmed) ctx.globalAlpha = 0.08;
   else if (isHighlighted) ctx.globalAlpha = 0.95;
-  else ctx.globalAlpha = 0.5;
+  else ctx.globalAlpha = 0.34;
 
   ctx.strokeStyle = link.color || resolveColor(style.color) || '#999999';
   ctx.lineWidth = isHighlighted ? style.width * 1.8 : style.width;

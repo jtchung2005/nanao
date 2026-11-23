@@ -71,7 +71,7 @@ export default function OnboardingTour({ active, steps, onFinish }) {
             width: rect.width + pad * 2,
             height: rect.height + pad * 2,
             borderRadius: 10,
-            boxShadow: '0 0 0 9999px rgba(42, 38, 32, 0.58)',
+            boxShadow: '0 0 0 9999px rgba(40, 55, 45, 0.55)',
             border: '1.5px solid var(--highlight)',
             transition: 'left .35s ease, top .35s ease, width .35s ease, height .35s ease',
             pointerEvents: 'none',

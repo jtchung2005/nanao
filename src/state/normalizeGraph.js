@@ -2,39 +2,45 @@
  * graph.json 正規化轉接層（直接使用 Excel 原始分類與顏色）
  */
 
-// 讀取/預設的節點色彩對應
+// 節點色彩：對齊「南澳虛擬博物館」知識圖譜的低彩度色系
+// （木材綠 #5f9a4c、聚落藍 #3f82a6、菇農紅 #b85a48、政策墨綠 #2d5a3d、組織深藍 #26457a、琥珀 #b27745）
+// 資料表（Apps Script 推送）裡附帶的亮色會被這裡覆蓋，讓展品與博物館風格一致。
 const DEFAULT_NODE_COLORS = {
-  人物: '#E63946',
-  政府機關: '#FF8E8E',
-  非營利組織: '#4CC9F0',
-  私人企業: '#F4A261',
-  大學: '#A8DABB',
-  空間: '#2A9D8F',
-  事件: '#E9C46A',
-  物件: '#83C5BE',
-  產業: '#A8DADC',
-  '行動/活動': '#9D4EDD',
-  族群: '#B5838D',
-  健康議題: '#06D6A0',
-  群體: '#C77DFF',
-  在地學校: '#52B788',
-  其他: '#888888',
+  人物: '#b85a48',
+  族群: '#c98a76',
+  群體: '#a5776a',
+  空間: '#3f82a6',
+  地點: '#6a9fbd',
+  物件: '#5f9a4c',
+  產業: '#8aa35a',
+  事件: '#2d5a3d',
+  '行動/活動': '#b27745',
+  健康議題: '#5f8f88',
+  政府機關: '#26457a',
+  政府機構: '#26457a',
+  組織: '#26457a',
+  非營利組織: '#4f6fa0',
+  私人企業: '#a48358',
+  大學: '#7c8ab0',
+  在地學校: '#6d93a8',
+  其他: '#9aa096',
 };
 
-// 讀取/預設的關係色彩對應
+// 關係色彩：沿用節點色系，連線一律偏淡
 const DEFAULT_LINK_COLORS = {
-  空間關係: '#E63946',
-  人際關係: '#457B9D',
-  政策推動: '#F4A261',
-  產業關聯: '#E63946',
-  '活動/行動 參與': '#F4A261',
-  人地關係: '#F4A261',
-  組織關聯: '#2A9D8F',
-  事地關係: '#1D3557',
-  物件關聯: '#A8DADC',
-  社會關聯: '#B5838D',
-  健康議題關係: '#06D6A0',
-  其他: '#CCCCCC',
+  空間關係: '#3f82a6',
+  人地關係: '#6a9fbd',
+  事地關係: '#2d5a3d',
+  人際關係: '#b85a48',
+  政策推動: '#2d5a3d',
+  產業關聯: '#8aa35a',
+  '活動/行動 參與': '#b27745',
+  '活動/行動參與': '#b27745',
+  組織關聯: '#26457a',
+  物件關聯: '#5f9a4c',
+  社會關聯: '#a5776a',
+  健康議題關係: '#5f8f88',
+  其他: '#b9bdb0',
 };
 
 // 容錯解析年份函式（支援 number, string 以及多種欄位命名）
@@ -68,8 +74,8 @@ export function normalizeGraph(raw) {
   const rawNodes = Array.isArray(raw.nodes) ? raw.nodes : [];
   const rawLinks = Array.isArray(raw.links) ? raw.links : [];
 
-  const nodeColors = { ...DEFAULT_NODE_COLORS, ...(raw.node_colors || {}) };
-  const linkColors = { ...DEFAULT_LINK_COLORS, ...(raw.link_colors || {}) };
+  const nodeColors = { ...(raw.node_colors || {}), ...DEFAULT_NODE_COLORS };
+  const linkColors = { ...(raw.link_colors || {}), ...DEFAULT_LINK_COLORS };
 
   // 1) 處理節點（加上年份多屬性解析與數值轉換）
   const nodes = rawNodes
@@ -85,7 +91,7 @@ export function normalizeGraph(raw) {
         ...n,
         node_Group: groupName,
         meta_group: groupName,
-        color: n.color || nodeColors[groupName] || '#888888',
+        color: nodeColors[groupName] || n.color || '#9aa096',
         breakthrough_note: n.breakthrough_note || '',
         sources: n.sources || [],
         year: parsedStartYear,               // 💡 補上時間軸最常讀取的 year
@@ -109,7 +115,7 @@ export function normalizeGraph(raw) {
         ...l,
         label: relationName,
         meta_relation: relationName,
-        color: l.color || linkColors[relationName] || '#CCCCCC',
+        color: linkColors[relationName] || '#b9bdb0',
         info: l.info || '',
         year: parseYear(l.year),             // 💡 關係年份同樣進行容錯解析
       };
@@ -123,13 +129,13 @@ export function normalizeGraph(raw) {
 
   const meta_groups = Object.keys(groupCount).map((grp) => ({
     id: grp,
-    color: nodeColors[grp] || '#888888',
+    color: nodeColors[grp] || '#9aa096',
     count: groupCount[grp],
   }));
 
   const meta_relations = Object.keys(relCount).map((rel) => ({
     id: rel,
-    color: linkColors[rel] || '#CCCCCC',
+    color: linkColors[rel] || '#b9bdb0',
     count: relCount[rel],
   }));
 

@@ -4,28 +4,15 @@
 
 /* ─── 紙紋背景 ───────────────────────────────────────── */
 .paper-bg {
+  /* 博物館風格：乾淨的淡灰綠底，不用米紙紋 */
   background: var(--paper-bg);
-  background-image:
-    /* 內陰影：紙張邊緣 */
-    radial-gradient(
-      ellipse at center,
-      transparent 60%,
-      rgba(95, 80, 50, 0.06) 100%
-    ),
-    /* 細噪點：用 SVG inline 模擬米紙 */
-      url("data:image/svg+xml;utf8,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.62  0 0 0 0 0.55  0 0 0 0 0.4  0 0 0 0.18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size:
-    100% 100%,
-    180px 180px;
 }
 
 .paper-card {
   background: var(--paper-bg-deep);
   border: 1px solid var(--paper-edge);
   border-radius: var(--radius-md);
-  box-shadow:
-    0 1px 0 rgba(255, 250, 235, 0.5) inset,
-    0 1px 4px var(--paper-shadow);
+  box-shadow: 0 8px 24px var(--paper-shadow);
 }
 
 /* ─── 排版 ───────────────────────────────────────────── */
@@ -94,8 +81,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: var(--radius-md);
+  padding: 7px 14px;
+  border-radius: 999px;
   font-family: var(--font-sans);
   font-size: var(--text-sm);
   background: var(--paper-bg);
@@ -104,7 +91,7 @@
   transition: background 0.15s ease;
 }
 .btn:hover {
-  background: var(--paper-bg-deep);
+  background: #e6ebe2;
 }
 .btn.active {
   background: var(--ink-primary);
@@ -113,9 +100,10 @@
 }
 .btn.icon-only {
   padding: 6px;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   justify-content: center;
+  border-radius: 50%;
 }
 
 .divider {

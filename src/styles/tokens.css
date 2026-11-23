@@ -1,49 +1,49 @@
 /*
- * 南澳知識圖譜 — Design Tokens（紙質感）
+ * 南澳知識圖譜 — Design Tokens（對齊南澳虛擬博物館：淡灰綠底、墨綠文字）
  * 依規劃 v2 §5 路線 A：sheet 顏色由前端覆寫為紙質風
  */
 
 :root {
   /* ─── 基底紙色 ─────────────────────────────── */
-  --paper-bg: #f4eee0;
-  --paper-bg-deep: #e8dfcc;
-  --paper-edge: #d6c9b0;
-  --paper-shadow: rgba(95, 80, 50, 0.12);
+  --paper-bg: #eef2ec;
+  --paper-bg-deep: #f7f5ed;
+  --paper-edge: #d3d9cf;
+  --paper-shadow: rgba(40, 55, 45, 0.08);
 
   /* ─── 墨色（文字 / 線條）─────────────────── */
-  --ink-primary: #2a2620;
-  --ink-secondary: #5c5448;
-  --ink-faint: #9c9180;
-  --ink-soft: rgba(42, 38, 32, 0.6);
-  --ink-line: rgba(42, 38, 32, 0.18);
+  --ink-primary: #435348;
+  --ink-secondary: #5e6a5f;
+  --ink-faint: #8a9184;
+  --ink-soft: rgba(67, 83, 72, 0.6);
+  --ink-line: rgba(67, 83, 72, 0.16);
 
   /* ─── 7 個 meta_group 主色（與 Python 端同步）─ */
-  --cat-人物: #4a6b5b;
-  --cat-組織: #6b5b7b;
-  --cat-地景與聚落: #8b5a2b;
-  --cat-事件: #a8412b;
-  --cat-物質文化: #9b7b3f;
-  --cat-文獻: #7b6b5b;
-  --cat-計畫與行動: #5e7b8c;
-  --cat-其他: #9c9180;
+  --cat-人物: #b85a48;
+  --cat-組織: #26457a;
+  --cat-地景與聚落: #3f82a6;
+  --cat-事件: #2d5a3d;
+  --cat-物質文化: #5f9a4c;
+  --cat-文獻: #7c8479;
+  --cat-計畫與行動: #b27745;
+  --cat-其他: #9aa096;
 
   /* ─── 5 個 meta_relation 邊色 ──────────────── */
-  --rel-spatial: #8b5a2b;
-  --rel-social: #4a6b5b;
-  --rel-causal: #a8412b;
-  --rel-creative: #6b5b7b;
-  --rel-documentary: #7b6b5b;
-  --rel-其他: #9c9180;
+  --rel-spatial: #3f82a6;
+  --rel-social: #b85a48;
+  --rel-causal: #2d5a3d;
+  --rel-creative: #b27745;
+  --rel-documentary: #7c8479;
+  --rel-其他: #b9bdb0;
 
   /* ─── 突破點 ──────────────────────────────── */
-  --breakthrough: #c9a227;
-  --breakthrough-soft: rgba(201, 162, 39, 0.18);
-  --breakthrough-glow: rgba(201, 162, 39, 0.45);
+  --breakthrough: #b27745;
+  --breakthrough-soft: rgba(178, 119, 69, 0.14);
+  --breakthrough-glow: rgba(178, 119, 69, 0.4);
 
   /* ─── 互動回饋 ────────────────────────────── */
-  --highlight: #c9a227;
-  --selected-ring: rgba(201, 162, 39, 0.55);
-  --hover-ring: rgba(42, 38, 32, 0.35);
+  --highlight: #b27745;
+  --selected-ring: rgba(178, 119, 69, 0.55);
+  --hover-ring: rgba(67, 83, 72, 0.35);
 
   /* ─── 字體 ────────────────────────────────── */
   --font-serif:
@@ -74,9 +74,9 @@
   --space-6: 32px;
 
   /* ─── 形狀 ────────────────────────────────── */
-  --radius-sm: 3px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
+  --radius-sm: 6px;
+  --radius-md: 11px;
+  --radius-lg: 14px;
 
   /* ─── Z-index ────────────────────────────── */
   --z-canvas: 1;

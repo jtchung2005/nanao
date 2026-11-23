@@ -6,7 +6,7 @@ import React, { useMemo } from 'react';
  * 該主題的節點跟著從圖上消失；activeThemes 為 null 代表目前是「顯示全部」狀態。
  */
 
-const INK = '#2a2620';
+const INK = '#435348';
 const WHITE = '#ffffff';
 
 function hexToRgb(hex) {

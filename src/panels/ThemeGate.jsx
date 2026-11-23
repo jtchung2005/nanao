@@ -48,6 +48,7 @@ export default function ThemeGate({ themes, themeCounts, onEnter, onSkip }) {
                 style={{
                   flexDirection: 'column', alignItems: 'flex-start', gap: 6,
                   padding: '18px 20px', textAlign: 'left', cursor: 'pointer',
+                  borderRadius: 14, background: active ? undefined : 'var(--paper-bg-deep)', boxShadow: '0 6px 18px rgba(40,55,45,0.06)',
                 }}
               >
                 <span
