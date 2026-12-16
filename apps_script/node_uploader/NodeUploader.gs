@@ -12,6 +12,7 @@
  *   ANTHROPIC_API_KEY  Claude API 金鑰（付費）
  *   AI_PROVIDER        選填，gemini 或 claude；不填就看有哪把金鑰（兩把都有時用 Gemini）
  *   GEMINI_MODEL       選填，預設 gemini-flash-latest
+ *   GEMINI_FALLBACK_MODELS 選填，主要模型忙碌時依序改用的模型，逗號分隔，預設 gemini-flash-lite-latest
  *   CLAUDE_MODEL       選填，預設 claude-opus-5-5
  *   NODES_SHEET        選填，比對用的節點表，預設 nodes_ALL
  *   LINKS_SHEET        選填，比對用的關係表，預設 link_ALL
@@ -26,6 +27,7 @@ var NodeUploader = (function () {
   const DEFAULTS = {
     CLAUDE_MODEL: 'claude-opus-5-5',
     GEMINI_MODEL: 'gemini-flash-latest',
+    GEMINI_FALLBACK_MODELS: 'gemini-flash-lite-latest',
     NODES_SHEET: 'nodes_ALL',
     LINKS_SHEET: 'link_ALL',
     NODE_COLOR_SHEET: 'nodes_color',
@@ -292,42 +294,104 @@ var NodeUploader = (function () {
     return JSON.parse(JSON.stringify(schema, (k, v) => (k === 'additionalProperties' ? undefined : v)));
   }
 
+  // 暫時性錯誤：過載、伺服器錯誤、每分鐘額度
+  const GEMINI_RETRY_CODES = [429, 500, 502, 503, 504];
+  const GEMINI_WAITS_MS = [3000, 8000]; // 每個模型最多重試 2 次
+  const GEMINI_TIME_BUDGET_MS = 4 * 60 * 1000; // Apps Script 單次最多 6 分鐘，留一點餘裕
+
+  function geminiModels_() {
+    const list = [prop_('GEMINI_MODEL')].concat(
+      prop_('GEMINI_FALLBACK_MODELS').split(',').map(s => s.trim()).filter(Boolean)
+    );
+    return list.filter((m, i) => m && list.indexOf(m) === i);
+  }
+
+  /** 依序嘗試各個 Gemini 模型，遇到暫時性錯誤就等一下重試；全部失敗時，有 Claude 金鑰就改用 Claude */
   function callGemini_(system, userText, pdfBase64) {
     const apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
     if (!apiKey) throw new Error('還沒設定 GEMINI_API_KEY');
     const parts = [];
     if (pdfBase64) parts.push({ inlineData: { mimeType: 'application/pdf', data: pdfBase64 } });
     parts.push({ text: userText });
+    const payload = JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: 'user', parts }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseJsonSchema: stripAdditionalProps_(EXTRACT_SCHEMA),
+        maxOutputTokens: 16000,
+      },
+    });
 
-    const model = prop_('GEMINI_MODEL');
-    const res = UrlFetchApp.fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
-      {
-        method: 'post',
-        contentType: 'application/json',
-        headers: { 'x-goog-api-key': apiKey },
-        payload: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: 'user', parts }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            responseJsonSchema: stripAdditionalProps_(EXTRACT_SCHEMA),
-            maxOutputTokens: 16000,
-          },
-        }),
-        muteHttpExceptions: true,
+    const started = Date.now();
+    const tried = [];
+    let lastErr = null;
+    for (const model of geminiModels_()) {
+      for (let attempt = 0; attempt <= GEMINI_WAITS_MS.length; attempt++) {
+        if (Date.now() - started > GEMINI_TIME_BUDGET_MS) break;
+        const r = geminiOnce_(apiKey, model, payload);
+        if (r.ok) {
+          const out = parseJsonText_(r.text);
+          out.model = model;
+          out.retries = tried.length;
+          return out;
+        }
+        tried.push(model + '：' + r.code);
+        lastErr = r;
+        if (!r.retryable) break; // 這個模型不能用（例如名稱錯誤），換下一個
+        if (r.dailyQuota) break; // 今天的額度用完了，換下一個模型
+        if (attempt < GEMINI_WAITS_MS.length) Utilities.sleep(GEMINI_WAITS_MS[attempt]);
       }
+      if (lastErr && lastErr.fatal) break; // 金鑰錯誤、資料太長等，換模型也沒用
+    }
+
+    if (PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY') && !(lastErr && lastErr.fatal)) {
+      const out = callClaude_(system, userText, pdfBase64);
+      out.model = prop_('CLAUDE_MODEL') + '（Gemini 忙碌，改用 Claude）';
+      out.providerFallback = 'claude';
+      return out;
+    }
+
+    if (lastErr && lastErr.fatal) throw new Error(lastErr.message);
+    const busy = lastErr && (lastErr.code === 503 || lastErr.code === 500 || lastErr.code === 502 || lastErr.code === 504);
+    throw new Error(
+      (busy ? 'Gemini 目前太多人使用，已自動重試仍失敗，請過幾分鐘再按一次「分析節點」。'
+            : lastErr && lastErr.code === 429 ? 'Gemini 免費額度暫時用完了，請過幾分鐘再試；如果是今天的額度用完，台灣時間下午 4 點左右會重置。'
+            : 'Gemini 呼叫失敗。') +
+      '（嘗試紀錄：' + tried.join('、') + (lastErr && lastErr.message ? '；' + lastErr.message : '') + '）'
     );
+  }
+
+  function geminiOnce_(apiKey, model, payload) {
+    let res;
+    try {
+      res = UrlFetchApp.fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent',
+        { method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': apiKey }, payload, muteHttpExceptions: true }
+      );
+    } catch (e) {
+      return { ok: false, code: 'network', retryable: true, message: String(e.message || e) };
+    }
     const code = res.getResponseCode();
-    const data = JSON.parse(res.getContentText() || '{}');
-    if (code === 429) throw new Error('Gemini 免費額度暫時用完了，請稍等一分鐘再試（每日額度在台灣時間下午 3、4 點重置）');
-    if (code !== 200) throw new Error('Gemini API 錯誤（' + code + '）：' + ((data.error && data.error.message) || res.getContentText()));
-    const cand = (data.candidates || [])[0];
-    if (!cand) throw new Error('Gemini 沒有回傳結果' + (data.promptFeedback ? '：' + JSON.stringify(data.promptFeedback) : ''));
-    if (cand.finishReason === 'MAX_TOKENS') throw new Error('資料太長，回覆被截斷，請分段上傳');
-    const text = ((cand.content && cand.content.parts) || []).map(p => p.text || '').join('');
-    if (!text) throw new Error('Gemini 沒有回傳結果（' + cand.finishReason + '）');
-    return parseJsonText_(text);
+    let data = {};
+    try { data = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
+    const msg = (data.error && data.error.message) || '';
+    if (code === 200) {
+      const cand = (data.candidates || [])[0];
+      if (!cand) return { ok: false, code: 'empty', retryable: false, fatal: true, message: 'Gemini 沒有回傳結果' + (data.promptFeedback ? '：' + JSON.stringify(data.promptFeedback) : '') };
+      if (cand.finishReason === 'MAX_TOKENS') return { ok: false, code: 'max_tokens', fatal: true, message: '資料太長，回覆被截斷，請分段上傳' };
+      const text = ((cand.content && cand.content.parts) || []).map(p => p.text || '').join('');
+      if (!text) return { ok: false, code: cand.finishReason || 'empty', retryable: true, message: 'Gemini 沒有回傳內容（' + cand.finishReason + '）' };
+      return { ok: true, text };
+    }
+    if (GEMINI_RETRY_CODES.indexOf(code) >= 0) {
+      return { ok: false, code, retryable: true, dailyQuota: code === 429 && /per ?day|daily/i.test(msg), message: msg };
+    }
+    if (code === 400 && /api key/i.test(msg) || code === 401 || code === 403) {
+      return { ok: false, code, fatal: true, message: 'Gemini 金鑰有問題（' + code + '）：' + msg };
+    }
+    // 404 模型不存在等：換下一個模型
+    return { ok: false, code, retryable: false, message: msg || res.getContentText().slice(0, 200) };
   }
 
   // ───────────────────────── 寫入試算表 ─────────────────────────
