@@ -11,13 +11,16 @@
 
 ## 安裝（只要做一次）
 
+這個工具會和專案裡原本的 `nanao-graph-sync.gs`、`supabase-sheets-sync.gs` 放在一起。**不要改動或覆蓋原本的檔案**，只要新增兩個檔案。所有函式都以 `nodeUploader` 開頭，也沒有 `onOpen`、`doGet`，不會和原本的程式衝突。
+
 1. 打開資料試算表，選 **擴充功能 → Apps Script**。
-2. 把 `Code.gs` 的內容整個貼進編輯器裡的 `Code.gs`（取代原本的內容）。
-3. 左側「檔案」旁按 **＋ → HTML**，檔名輸入 `Index`，把 `Index.html` 的內容貼進去。
-4. 申請免費的 Gemini 金鑰：到 [Google AI Studio](https://aistudio.google.com/apikey) 用 Google 帳號登入，按 **Create API key**，複製金鑰。
-5. 回到 Apps Script，左側齒輪 **專案設定 → 指令碼屬性 → 新增指令碼屬性**：
-   - 屬性 `GEMINI_API_KEY`，值貼上剛才的金鑰。
-6. 存檔，回到試算表重新整理。上方會出現 **節點工具** 選單，第一次使用會要求授權，按允許即可。
+2. 左側「檔案」旁按 **＋ → 指令碼**，檔名輸入 `NodeUploader`，把新檔案裡預設的內容刪掉，貼上 [NodeUploader.gs](https://raw.githubusercontent.com/jtchung2005/nanao/main/apps_script/node_uploader/NodeUploader.gs) 的全部內容。
+3. 再按 **＋ → HTML**，檔名輸入 `NodeUploader`，刪掉預設內容，貼上 [NodeUploader.html](https://raw.githubusercontent.com/jtchung2005/nanao/main/apps_script/node_uploader/NodeUploader.html) 的全部內容。
+4. 按存檔。
+5. 申請免費的 Gemini 金鑰：到 [Google AI Studio](https://aistudio.google.com/apikey) 用 Google 帳號登入，按 **Create API key**，複製金鑰。
+6. 左側齒輪 **專案設定 → 指令碼屬性 → 新增指令碼屬性**：屬性 `GEMINI_API_KEY`，值貼上金鑰，儲存。原本的 `GITHUB_TOKEN` 等屬性不要動。
+7. 回到編輯器，打開 `NodeUploader.gs`，上方「執行」旁的函式選單選 **installNodeUploaderMenu**，按 **執行**。第一次會要求授權，按允許（若出現「Google 尚未驗證這個應用程式」，點「進階 → 前往（不安全）」）。
+8. 回到試算表重新整理，上方會多一個 **節點工具** 選單。
 
 ## 設定（指令碼屬性，都是選填）
 
@@ -29,7 +32,6 @@
 | `GEMINI_MODEL` | 預設 `gemini-flash-latest` |
 | `CLAUDE_MODEL` | 預設 `claude-opus-5-5` |
 | `NODES_SHEET` / `LINKS_SHEET` | 比對用的節點表、關係表，預設 `nodes_ALL`、`link_ALL` |
-| `SPREADSHEET_ID` | 只有部署成獨立網頁應用程式時才需要 |
 
 ## 注意
 

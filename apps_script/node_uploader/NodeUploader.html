@@ -259,7 +259,7 @@ $('analyze').onclick = async () => {
     } else {
       if (!CTX.aiProvider) throw new Error('還沒設定 AI 金鑰（GEMINI_API_KEY 或 ANTHROPIC_API_KEY），請看安裝說明');
       setStatus('<span class="spin"></span>AI 正在讀資料找節點，通常要 20 秒到 1 分鐘…');
-      result = await run('extractNodes', {
+      result = await run('nodeUploaderExtract', {
         text: SOURCE.pdfBase64 ? '' : text,
         pdfBase64: SOURCE.pdfBase64, fileName: SOURCE.fileName, note: $('note').value,
       });
@@ -275,7 +275,7 @@ $('analyze').onclick = async () => {
 
 async function loadContext() {
   setStatus('<span class="spin"></span>讀取試算表上的既有節點…');
-  CTX = await run('getContext');
+  CTX = await run('nodeUploaderGetContext');
   NORM_INDEX = CTX.nodes.map(n => ({ ...n, norm: norm(n.id) }));
   $('groupList').innerHTML = CTX.groups.map(g => '<option value="' + esc(g) + '">').join('');
   $('labelList').innerHTML = CTX.labels.map(l => '<option value="' + esc(l) + '">').join('');
@@ -435,7 +435,7 @@ $('commit').onclick = async () => {
   $('commit').disabled = true;
   $('commitStatus').className = ''; $('commitStatus').innerHTML = '<span class="spin"></span>寫入中…';
   try {
-    const r = await run('commitRows', p);
+    const r = await run('nodeUploaderCommit', p);
     let msg = '完成：新增 ' + r.nodesAdded + ' 個節點、' + r.linksAdded + ' 個關係。';
     if (r.skippedNodes.length) msg += ' 已存在而略過的節點：' + esc(r.skippedNodes.join('、')) + '。';
     if (r.skippedLinks.length) msg += ' 已存在而略過的關係：' + esc(r.skippedLinks.join('、')) + '。';
