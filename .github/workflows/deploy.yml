@@ -17,10 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -62,6 +59,15 @@ jobs:
         with:
           path: './dist'
 
+  # 部署獨立成第二個 job：等 build job 結束、artifact 完成上傳後才開始，
+  # 避免 deploy-pages 在上傳後立刻查詢而找不到 "github-pages" artifact。
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
