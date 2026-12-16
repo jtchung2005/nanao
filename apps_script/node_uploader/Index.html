@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+<style>
+  :root { --bg:#f7f3ea; --card:#fffdf8; --ink:#2b2a27; --muted:#7a756b; --line:#ddd5c4;
+          --accent:#8a5a2b; --ok:#2f7d4f; --warn:#b7791f; --bad:#b23a3a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Noto Serif TC", "PingFang TC", "Microsoft JhengHei", serif;
+         background:var(--bg); color:var(--ink); font-size:14px; }
+  main { max-width:1150px; margin:0 auto; padding:16px; }
+  h2 { font-size:17px; margin:0 0 10px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin-bottom:14px; }
+  .muted { color:var(--muted); font-size:12px; }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  textarea, input[type=text], select { font:inherit; border:1px solid var(--line); border-radius:4px; padding:4px 6px; background:#fff; }
+  textarea { width:100%; }
+  button { font:inherit; border:1px solid var(--accent); background:var(--accent); color:#fff;
+           border-radius:4px; padding:6px 14px; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  #drop { border:2px dashed var(--line); border-radius:8px; padding:18px; text-align:center; cursor:pointer; }
+  #drop.over { border-color:var(--accent); background:#fbf6ec; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { border-bottom:1px solid var(--line); padding:6px 4px; vertical-align:top; text-align:left; }
+  th { font-size:12px; color:var(--muted); font-weight:normal; }
+  td input[type=text] { width:100%; }
+  td textarea { min-height:52px; font-size:13px; }
+  tr.skip td { opacity:.45; }
+  .tag { display:inline-block; font-size:11px; padding:1px 6px; border-radius:10px; margin:1px 2px 1px 0; border:1px solid; white-space:nowrap; }
+  .tag.same { color:var(--bad); border-color:var(--bad); }
+  .tag.sim { color:var(--warn); border-color:var(--warn); }
+  .tag.new { color:var(--ok); border-color:var(--ok); }
+  .match { font-size:12px; line-height:1.6; }
+  .match b { cursor:pointer; text-decoration:underline dotted; }
+  .ev { font-size:12px; color:var(--muted); margin-top:3px; }
+  #status { min-height:20px; }
+  .err { color:var(--bad); }
+  .okmsg { color:var(--ok); }
+  .hidden { display:none; }
+  .spin { display:inline-block; width:12px; height:12px; border:2px solid var(--line); border-top-color:var(--accent);
+          border-radius:50%; animation:s 1s linear infinite; vertical-align:-2px; margin-right:6px; }
+  @keyframes s { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h2>1. 上傳資料</h2>
+    <div id="drop">把檔案拖到這裡，或點一下選擇檔案<br>
+      <span class="muted">支援 .txt .md .docx .pdf .csv .xlsx（Excel 若有 id 欄位，可直接當節點表匯入，不經過 AI）</span>
+      <input type="file" id="file" class="hidden" accept=".txt,.md,.docx,.pdf,.csv,.xlsx,.xls">
+    </div>
+    <p class="muted" id="fileInfo"></p>
+    <textarea id="text" rows="6" placeholder="也可以直接貼上文字"></textarea>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="note" style="flex:1" placeholder="補充說明（選填），例如：這是 2023 年在金岳部落的訪談">
+      <label id="directWrap" class="hidden"><input type="checkbox" id="direct"> 直接當節點表匯入（不用 AI）</label>
+      <button id="analyze">分析節點</button>
+    </div>
+    <p id="status"></p>
+  </section>
+
+  <section id="reviewNodes" class="hidden">
+    <h2>2. 確認節點</h2>
+    <p class="muted">
+      <span class="tag same">已存在</span>表上已有同名節點，預設不新增。
+      <span class="tag sim">可能重複</span>表上有相似名稱，請確認。
+      <span class="tag new">新節點</span>
+      點相似節點的名稱，可以把這筆改成「用既有節點」。
+    </p>
+    <div class="row" style="margin-bottom:6px">
+      <button class="ghost" id="addNode">＋ 手動加一個節點</button>
+    </div>
+    <table>
+      <thead><tr>
+        <th style="width:110px">動作</th><th style="width:150px">id（節點名稱）</th><th style="width:110px">分類</th>
+        <th>說明 info</th><th style="width:62px">起</th><th style="width:62px">迄</th><th style="width:210px">表上相似節點</th>
+      </tr></thead>
+      <tbody id="nodeRows"></tbody>
+    </table>
+  </section>
+
+  <section id="reviewLinks" class="hidden">
+    <h2>3. 確認關係</h2>
+    <p class="muted">節點改名或改成「用既有節點」時，關係會自動跟著改。兩端有一端被略過的關係會自動取消勾選。</p>
+    <table>
+      <thead><tr>
+        <th style="width:40px">寫入</th><th style="width:150px">node_A</th><th style="width:150px">node_B</th>
+        <th style="width:130px">關係 label</th><th>說明 info</th><th style="width:70px">年份</th>
+      </tr></thead>
+      <tbody id="linkRows"></tbody>
+    </table>
+  </section>
+
+  <section id="commitBox" class="hidden">
+    <h2>4. 寫入試算表</h2>
+    <div class="row">
+      <label>節點寫到 <select id="nodeSheet"></select></label>
+      <label>關係寫到 <select id="linkSheet"></select></label>
+      <button id="commit">確認寫入</button>
+    </div>
+    <p id="summary" class="muted"></p>
+    <p id="commitStatus"></p>
+  </section>
+
+  <datalist id="groupList"></datalist>
+  <datalist id="labelList"></datalist>
+</main>
+
+<script>
+// ───────── 狀態 ─────────
+let CTX = null;           // 試算表資料（既有節點、分類…）
+let NORM_INDEX = [];      // [{id, group, info, norm}]
+let NODES = [];           // 候選節點
+let LINKS = [];           // 候選關係
+let SOURCE = { text:'', pdfBase64:'', fileName:'', table:null };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function setStatus(html, cls) { $('status').className = cls || ''; $('status').innerHTML = html; }
+function run(fn, ...args) {
+  return new Promise((resolve, reject) => {
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args);
+  });
+}
+
+// ───────── 相似度 ─────────
+function norm(s) {
+  return String(s || '').normalize('NFKC').toLowerCase()
+    .replace(/[\s\p{P}\p{S}]/gu, '');
+}
+function bigrams(s) {
+  if (s.length < 2) return [s];
+  const out = [];
+  for (let i = 0; i < s.length - 1; i++) out.push(s.slice(i, i + 2));
+  return out;
+}
+function dice(a, b) {
+  const A = bigrams(a), B = bigrams(b);
+  const m = new Map();
+  A.forEach(x => m.set(x, (m.get(x) || 0) + 1));
+  let hit = 0;
+  B.forEach(x => { const c = m.get(x); if (c) { hit++; m.set(x, c - 1); } });
+  return (2 * hit) / (A.length + B.length);
+}
+function levRatio(a, b) {
+  const n = a.length, m = b.length;
+  if (!n || !m) return 0;
+  let prev = Array.from({ length: m + 1 }, (_, j) => j);
+  for (let i = 1; i <= n; i++) {
+    const cur = [i];
+    for (let j = 1; j <= m; j++)
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return 1 - prev[m] / Math.max(n, m);
+}
+function similarity(a, b) {
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  let s = Math.max(dice(a, b), levRatio(a, b));
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  if (short.length >= 2 && long.includes(short)) s = Math.max(s, 0.7 + 0.25 * short.length / long.length);
+  return s;
+}
+function findSimilar(id, limit = 3) {
+  const n = norm(id);
+  return NORM_INDEX
+    .map(e => ({ ...e, score: similarity(n, e.norm) }))
+    .filter(e => e.score >= 0.5)
+    .sort((x, y) => y.score - x.score)
+    .slice(0, limit);
+}
+function existingById(id) { return CTX.nodes.find(n => n.id === id); }
+
+// ───────── 讀檔 ─────────
+$('drop').onclick = () => $('file').click();
+$('drop').ondragover = e => { e.preventDefault(); $('drop').classList.add('over'); };
+$('drop').ondragleave = () => $('drop').classList.remove('over');
+$('drop').ondrop = e => { e.preventDefault(); $('drop').classList.remove('over'); if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); };
+$('file').onchange = e => e.target.files[0] && readFile(e.target.files[0]);
+
+function readAs(file, how) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result); r.onerror = rej;
+    r[how](file);
+  });
+}
+
+async function readFile(file) {
+  SOURCE = { text:'', pdfBase64:'', fileName:file.name, table:null };
+  $('directWrap').classList.add('hidden'); $('direct').checked = false;
+  const ext = file.name.split('.').pop().toLowerCase();
+  try {
+    if (ext === 'pdf') {
+      const url = await readAs(file, 'readAsDataURL');
+      SOURCE.pdfBase64 = url.split(',')[1];
+      $('text').value = '';
+      $('fileInfo').textContent = '已讀取 PDF：' + file.name + '（' + Math.round(file.size / 1024) + ' KB），會整份交給 AI 讀';
+    } else if (ext === 'docx') {
+      const buf = await readAs(file, 'readAsArrayBuffer');
+      const r = await mammoth.extractRawText({ arrayBuffer: buf });
+      $('text').value = r.value;
+      $('fileInfo').textContent = '已讀取 Word：' + file.name;
+    } else if (ext === 'csv' || ext === 'xlsx' || ext === 'xls') {
+      const buf = await readAs(file, 'readAsArrayBuffer');
+      const wb = XLSX.read(buf, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      SOURCE.table = rows;
+      $('text').value = XLSX.utils.sheet_to_csv(ws);
+      const cols = rows.length ? Object.keys(rows[0]) : [];
+      const hasId = cols.some(c => ['id', '節點', '名稱', '節點名稱'].includes(String(c).trim().toLowerCase()));
+      if (hasId) { $('directWrap').classList.remove('hidden'); $('direct').checked = true; }
+      $('fileInfo').textContent = '已讀取表格：' + file.name + '（' + rows.length + ' 列，欄位：' + cols.join('、') + '）';
+    } else {
+      $('text').value = await readAs(file, 'readAsText');
+      $('fileInfo').textContent = '已讀取文字檔：' + file.name;
+    }
+  } catch (e) {
+    setStatus('讀檔失敗：' + esc(e.message || e), 'err');
+  }
+}
+
+// 表格直接轉成節點（不經過 AI）
+function tableToCandidates(rows) {
+  const pick = (r, names) => {
+    for (const k of Object.keys(r)) if (names.includes(String(k).trim().toLowerCase())) return String(r[k]).trim();
+    return '';
+  };
+  const nodes = rows.map(r => ({
+    id: pick(r, ['id', '節點', '名稱', '節點名稱']),
+    node_Group: pick(r, ['node_group', 'group', '分類']),
+    info: pick(r, ['info', '說明', '描述']),
+    start_year: pick(r, ['start_year', '起始年', '年份']),
+    end_year: pick(r, ['end_year', '結束年']),
+    link: pick(r, ['相關連結', 'link']),
+    existing_match: '', evidence: '',
+  })).filter(n => n.id);
+  return { nodes, links: [] };
+}
+
+// ───────── 分析 ─────────
+$('analyze').onclick = async () => {
+  const text = $('text').value.trim();
+  if (!text && !SOURCE.pdfBase64) return setStatus('請先上傳檔案或貼上文字', 'err');
+  $('analyze').disabled = true;
+  try {
+    if (!CTX) await loadContext();
+    let result;
+    if ($('direct').checked && SOURCE.table) {
+      result = tableToCandidates(SOURCE.table);
+      setStatus('已從表格讀出 ' + result.nodes.length + ' 個節點', 'okmsg');
+    } else {
+      if (!CTX.aiProvider) throw new Error('還沒設定 AI 金鑰（GEMINI_API_KEY 或 ANTHROPIC_API_KEY），請看安裝說明');
+      setStatus('<span class="spin"></span>AI 正在讀資料找節點，通常要 20 秒到 1 分鐘…');
+      result = await run('extractNodes', {
+        text: SOURCE.pdfBase64 ? '' : text,
+        pdfBase64: SOURCE.pdfBase64, fileName: SOURCE.fileName, note: $('note').value,
+      });
+      setStatus('找到 ' + result.nodes.length + ' 個節點、' + result.links.length + ' 個關係（使用 ' + (result.provider === 'claude' ? 'Claude' : 'Gemini') + '）', 'okmsg');
+    }
+    buildCandidates(result);
+  } catch (e) {
+    setStatus('分析失敗：' + esc(e.message || e), 'err');
+  } finally {
+    $('analyze').disabled = false;
+  }
+};
+
+async function loadContext() {
+  setStatus('<span class="spin"></span>讀取試算表上的既有節點…');
+  CTX = await run('getContext');
+  NORM_INDEX = CTX.nodes.map(n => ({ ...n, norm: norm(n.id) }));
+  $('groupList').innerHTML = CTX.groups.map(g => '<option value="' + esc(g) + '">').join('');
+  $('labelList').innerHTML = CTX.labels.map(l => '<option value="' + esc(l) + '">').join('');
+  const opt = (arr, def) => arr.map(n => '<option' + (n === def ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
+  $('nodeSheet').innerHTML = opt(CTX.nodeSheets, CTX.defaultNodeSheet);
+  $('linkSheet').innerHTML = opt(CTX.linkSheets, CTX.defaultLinkSheet);
+}
+
+function buildCandidates(result) {
+  const seen = new Set();
+  NODES = [];
+  result.nodes.forEach(n => {
+    const id = String(n.id || '').trim();
+    if (!id || seen.has(id)) return;
+    seen.add(id);
+    const c = {
+      key: 'n' + NODES.length, origId: id, id, node_Group: n.node_Group || '', info: n.info || '',
+      start_year: n.start_year || '', end_year: n.end_year || '', link: n.link || '',
+      evidence: n.evidence || '', action: 'add', useExisting: '',
+    };
+    classify(c, n.existing_match);
+    NODES.push(c);
+  });
+  LINKS = (result.links || []).map((l, i) => ({
+    key: 'l' + i, a: String(l.node_A || '').trim(), b: String(l.node_B || '').trim(),
+    label: l.label || '', info: l.info || '', Date: l.Date || '', on: true, userTouched: false,
+  })).filter(l => l.a && l.b && l.a !== l.b);
+  renderNodes(); renderLinks();
+  ['reviewNodes', 'reviewLinks', 'commitBox'].forEach(id => $(id).classList.remove('hidden'));
+  $('reviewLinks').classList.toggle('hidden', !LINKS.length);
+  $('reviewNodes').scrollIntoView({ behavior: 'smooth' });
+}
+
+// 判斷候選節點和既有節點的關係
+function classify(c, aiMatch) {
+  c.similar = findSimilar(c.id);
+  const exact = existingById(c.id) || NORM_INDEX.find(e => e.norm === norm(c.id));
+  const ai = aiMatch && existingById(String(aiMatch).trim());
+  if (exact) { c.status = 'same'; c.action = 'existing'; c.useExisting = exact.id; }
+  else if (ai) { c.status = 'sim'; c.action = 'existing'; c.useExisting = ai.id;
+                 if (!c.similar.some(s => s.id === ai.id)) c.similar.unshift({ ...ai, score: null, byAI: true }); }
+  else if (c.similar.length) { c.status = 'sim'; c.action = 'add'; c.useExisting = ''; }
+  else { c.status = 'new'; c.action = 'add'; c.useExisting = ''; }
+}
+
+// 候選節點最後代表的 id（關係用）
+function resolvedId(name) {
+  const c = NODES.find(n => n.origId === name || n.id === name);
+  if (!c) return existingById(name) ? name : null;   // 不在候選裡：既有節點就照用
+  if (c.action === 'existing') return c.useExisting;
+  if (c.action === 'add') return c.id.trim();
+  return null; // 略過
+}
+
+// ───────── 畫表格 ─────────
+function renderNodes() {
+  const tag = { same: '<span class="tag same">已存在</span>', sim: '<span class="tag sim">可能重複</span>', new: '<span class="tag new">新節點</span>' };
+  $('nodeRows').innerHTML = NODES.map(c => {
+    const actionSel =
+      '<select data-k="' + c.key + '" data-f="action">' +
+      '<option value="add"' + (c.action === 'add' ? ' selected' : '') + '>新增</option>' +
+      (c.useExisting || c.similar.length ? '<option value="existing"' + (c.action === 'existing' ? ' selected' : '') + '>用既有節點</option>' : '') +
+      '<option value="skip"' + (c.action === 'skip' ? ' selected' : '') + '>略過</option></select>';
+    const existingLine = c.action === 'existing'
+      ? '<div class="match">→ <b>' + esc(c.useExisting) + '</b></div>' : '';
+    const sims = c.similar.map(s =>
+      '<div><b data-k="' + c.key + '" data-use="' + esc(s.id) + '" title="' + esc(s.info) + '">' + esc(s.id) + '</b> ' +
+      '<span class="muted">' + esc(s.group) + (s.byAI ? '・AI 判斷同一個' : '・' + Math.round(s.score * 100) + '%') + '</span></div>'
+    ).join('') || '<span class="muted">沒有相似的</span>';
+    return '<tr class="' + (c.action === 'skip' ? 'skip' : '') + '">' +
+      '<td>' + (tag[c.status] || '') + '<br>' + actionSel + existingLine + '</td>' +
+      '<td><input type="text" data-k="' + c.key + '" data-f="id" value="' + esc(c.id) + '"></td>' +
+      '<td><input type="text" list="groupList" data-k="' + c.key + '" data-f="node_Group" value="' + esc(c.node_Group) + '"></td>' +
+      '<td><textarea data-k="' + c.key + '" data-f="info">' + esc(c.info) + '</textarea>' +
+        (c.evidence ? '<div class="ev">原文：' + esc(c.evidence) + '</div>' : '') + '</td>' +
+      '<td><input type="text" data-k="' + c.key + '" data-f="start_year" value="' + esc(c.start_year) + '"></td>' +
+      '<td><input type="text" data-k="' + c.key + '" data-f="end_year" value="' + esc(c.end_year) + '"></td>' +
+      '<td class="match">' + sims + '</td></tr>';
+  }).join('');
+  updateSummary();
+}
+
+function renderLinks() {
+  $('linkRows').innerHTML = LINKS.map(l => {
+    const A = resolvedId(l.a), B = resolvedId(l.b);
+    const broken = !A || !B;
+    const dup = !broken && (CTX.linkPairs.includes(A + '\u0001' + B) || CTX.linkPairs.includes(B + '\u0001' + A));
+    if (!l.userTouched) l.on = !broken && !dup;
+    const show = (orig, r) => r ? esc(r) + (r !== orig ? ' <span class="muted">(原 ' + esc(orig) + ')</span>' : '')
+                               : '<span class="err">' + esc(orig) + '（未新增）</span>';
+    return '<tr class="' + (l.on ? '' : 'skip') + '">' +
+      '<td><input type="checkbox" data-l="' + l.key + '"' + (l.on ? ' checked' : '') + (broken ? ' disabled' : '') + '></td>' +
+      '<td>' + show(l.a, A) + '</td><td>' + show(l.b, B) + (dup ? '<div class="tag same">表上已有</div>' : '') + '</td>' +
+      '<td><input type="text" list="labelList" data-l="' + l.key + '" data-f="label" value="' + esc(l.label) + '"></td>' +
+      '<td><input type="text" data-l="' + l.key + '" data-f="info" value="' + esc(l.info) + '"></td>' +
+      '<td><input type="text" data-l="' + l.key + '" data-f="Date" value="' + esc(l.Date) + '"></td></tr>';
+  }).join('');
+  updateSummary();
+}
+
+// ───────── 編輯事件 ─────────
+$('nodeRows').addEventListener('change', e => {
+  const k = e.target.dataset.k, f = e.target.dataset.f;
+  const c = NODES.find(n => n.key === k);
+  if (!c || !f) return;
+  if (f === 'action') {
+    c.action = e.target.value;
+    if (c.action === 'existing' && !c.useExisting) c.useExisting = c.similar[0].id;
+  } else {
+    c[f] = e.target.value;
+    if (f === 'id') { const keep = c.action; classify(c, ''); if (keep === 'skip') c.action = 'skip'; }
+  }
+  renderNodes(); renderLinks();
+});
+$('nodeRows').addEventListener('click', e => {
+  const use = e.target.dataset && e.target.dataset.use;
+  if (!use) return;
+  const c = NODES.find(n => n.key === e.target.dataset.k);
+  c.action = 'existing'; c.useExisting = use;
+  renderNodes(); renderLinks();
+});
+$('linkRows').addEventListener('change', e => {
+  const l = LINKS.find(x => x.key === e.target.dataset.l);
+  if (!l) return;
+  if (e.target.type === 'checkbox') { l.on = e.target.checked; l.userTouched = true; renderLinks(); }
+  else l[e.target.dataset.f] = e.target.value;
+});
+$('addNode').onclick = () => {
+  const c = { key: 'n' + Date.now(), origId: '', id: '', node_Group: '', info: '', start_year: '', end_year: '', link: '',
+              evidence: '', action: 'add', useExisting: '', similar: [], status: 'new' };
+  NODES.push(c); renderNodes();
+};
+
+// ───────── 寫入 ─────────
+function payload() {
+  const nodes = NODES.filter(c => c.action === 'add' && c.id.trim()).map(c => ({
+    id: c.id.trim(), node_Group: c.node_Group.trim(), info: c.info.trim(),
+    start_year: c.start_year.trim(), end_year: c.end_year.trim(), link: c.link,
+  }));
+  const links = LINKS.filter(l => l.on).map(l => ({
+    node_A: resolvedId(l.a), node_B: resolvedId(l.b), label: l.label.trim(), info: l.info.trim(), Date: String(l.Date).trim(),
+  })).filter(l => l.node_A && l.node_B);
+  return { nodeSheet: $('nodeSheet').value, linkSheet: $('linkSheet').value, nodes, links };
+}
+function updateSummary() {
+  const p = payload();
+  const dupIds = p.nodes.map(n => n.id).filter((id, i, a) => a.indexOf(id) !== i);
+  const missingGroup = p.nodes.filter(n => !n.node_Group).length;
+  $('summary').innerHTML = '將新增 <b>' + p.nodes.length + '</b> 個節點、<b>' + p.links.length + '</b> 個關係。' +
+    (dupIds.length ? ' <span class="err">有重複的 id：' + esc(dupIds.join('、')) + '</span>' : '') +
+    (missingGroup ? ' <span class="err">' + missingGroup + ' 個節點沒填分類</span>' : '');
+  $('commit').disabled = !(p.nodes.length + p.links.length) || dupIds.length > 0;
+}
+$('commit').onclick = async () => {
+  const p = payload();
+  if (!confirm('確定要把 ' + p.nodes.length + ' 個節點寫到「' + p.nodeSheet + '」、' + p.links.length + ' 個關係寫到「' + p.linkSheet + '」嗎？')) return;
+  $('commit').disabled = true;
+  $('commitStatus').className = ''; $('commitStatus').innerHTML = '<span class="spin"></span>寫入中…';
+  try {
+    const r = await run('commitRows', p);
+    let msg = '完成：新增 ' + r.nodesAdded + ' 個節點、' + r.linksAdded + ' 個關係。';
+    if (r.skippedNodes.length) msg += ' 已存在而略過的節點：' + esc(r.skippedNodes.join('、')) + '。';
+    if (r.skippedLinks.length) msg += ' 已存在而略過的關係：' + esc(r.skippedLinks.join('、')) + '。';
+    msg += ' 網站會在下次自動更新時顯示（或到 GitHub Actions 手動執行）。';
+    $('commitStatus').className = 'okmsg'; $('commitStatus').innerHTML = msg;
+    CTX = null; // 下次分析重新讀取最新節點
+  } catch (e) {
+    $('commitStatus').className = 'err'; $('commitStatus').innerHTML = '寫入失敗：' + esc(e.message || e);
+    $('commit').disabled = false;
+  }
+};
+</script>
+</body>
+</html>
