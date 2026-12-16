@@ -1,6 +1,6 @@
 /**
  * 南澳知識圖譜：節點上傳工具（Google Apps Script，綁定在資料試算表上）
- * 檔名：NodeUploader.gs，搭配 NodeUploader.html
+ * 檔名：NodeUploader.gs，搭配 HTML 檔 NodeUploaderPage（Apps Script 不允許 .gs 和 .html 同名）
  *
  * 功能：
  *   1. 上傳文章 / 訪談稿 / PDF / Word / Excel，用 AI（Gemini 或 Claude）找出其中的節點與關係
@@ -434,7 +434,7 @@ function nodeUploaderOnOpen() {
 }
 
 function nodeUploaderShow() {
-  const html = HtmlService.createHtmlOutputFromFile('NodeUploader').setWidth(1200).setHeight(820);
+  const html = HtmlService.createHtmlOutputFromFile('NodeUploaderPage').setWidth(1200).setHeight(820);
   SpreadsheetApp.getUi().showModalDialog(html, '上傳資料找節點');
 }
 
