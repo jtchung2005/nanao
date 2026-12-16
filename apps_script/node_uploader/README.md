@@ -15,7 +15,7 @@
 
 1. 打開資料試算表，選 **擴充功能 → Apps Script**。
 2. 左側「檔案」旁按 **＋ → 指令碼**，檔名輸入 `NodeUploader`，把新檔案裡預設的內容刪掉，貼上 [NodeUploader.gs](https://raw.githubusercontent.com/jtchung2005/nanao/main/apps_script/node_uploader/NodeUploader.gs) 的全部內容。
-3. 再按 **＋ → HTML**，檔名輸入 `NodeUploader`，刪掉預設內容，貼上 [NodeUploader.html](https://raw.githubusercontent.com/jtchung2005/nanao/main/apps_script/node_uploader/NodeUploader.html) 的全部內容。
+3. 再按 **＋ → HTML**，檔名輸入 `NodeUploaderPage`（不能和 .gs 同名），刪掉預設內容，貼上 [NodeUploaderPage.html](https://raw.githubusercontent.com/jtchung2005/nanao/main/apps_script/node_uploader/NodeUploaderPage.html) 的全部內容。
 4. 按存檔。
 5. 申請免費的 Gemini 金鑰：到 [Google AI Studio](https://aistudio.google.com/apikey) 用 Google 帳號登入，按 **Create API key**，複製金鑰。
 6. 左側齒輪 **專案設定 → 指令碼屬性 → 新增指令碼屬性**：屬性 `GEMINI_API_KEY`，值貼上金鑰，儲存。原本的 `GITHUB_TOKEN` 等屬性不要動。
