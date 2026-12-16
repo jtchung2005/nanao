@@ -30,13 +30,14 @@
 | `ANTHROPIC_API_KEY` | Claude API 金鑰（付費）。只設這把就會改用 Claude |
 | `AI_PROVIDER` | `gemini` 或 `claude`，兩把金鑰都有時指定要用哪個（預設 Gemini） |
 | `GEMINI_MODEL` | 預設 `gemini-flash-latest` |
+| `GEMINI_FALLBACK_MODELS` | 主要模型忙碌或額度用完時依序改用的模型，逗號分隔，預設 `gemini-flash-lite-latest` |
 | `CLAUDE_MODEL` | 預設 `claude-opus-5-5` |
 | `NODES_SHEET` / `LINKS_SHEET` | 比對用的節點表、關係表，預設 `nodes_ALL`、`link_ALL` |
 
 ## 注意
 
 - **免費版 Gemini 的資料使用**：Google 可能用免費版的輸入與輸出改進產品，也可能有人工審閱。不方便外流的訪談稿請改用 Claude 或付費版。
-- **免費額度**：超過每分鐘或每日上限時會顯示「免費額度暫時用完」，等一下再試即可。
+- **忙碌與額度**：Gemini 回應「忙碌」（503）或超過每分鐘額度（429）時，工具會自動等幾秒重試，再改用備用模型；如果也設了 `ANTHROPIC_API_KEY`，最後會改用 Claude。全部失敗才會顯示錯誤，過幾分鐘再試即可。
 - **寫入位置**：寫入前可以選要寫到哪一個 `nodes_*`、`link_*` 工作表。如果選到的工作表是用公式（例如 QUERY）彙整其他表的，工具會擋下來並提示，請改選原始資料表。
 - **長資料**：一次上傳太長的資料，AI 回覆可能被截斷，會提示你分段上傳。
 - **Excel 直接匯入**：上傳的表格如果有 `id`（或「名稱」「節點」）欄位，會預設直接當節點表匯入，不經過 AI，一樣會做重複比對。

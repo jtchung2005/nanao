@@ -258,12 +258,12 @@ $('analyze').onclick = async () => {
       setStatus('已從表格讀出 ' + result.nodes.length + ' 個節點', 'okmsg');
     } else {
       if (!CTX.aiProvider) throw new Error('還沒設定 AI 金鑰（GEMINI_API_KEY 或 ANTHROPIC_API_KEY），請看安裝說明');
-      setStatus('<span class="spin"></span>AI 正在讀資料找節點，通常要 20 秒到 1 分鐘…');
+      setStatus('<span class="spin"></span>AI 正在讀資料找節點，通常要 20 秒到 1 分鐘；遇到忙碌會自動重試，最多約 4 分鐘…');
       result = await run('nodeUploaderExtract', {
         text: SOURCE.pdfBase64 ? '' : text,
         pdfBase64: SOURCE.pdfBase64, fileName: SOURCE.fileName, note: $('note').value,
       });
-      setStatus('找到 ' + result.nodes.length + ' 個節點、' + result.links.length + ' 個關係（使用 ' + (result.provider === 'claude' ? 'Claude' : 'Gemini') + '）', 'okmsg');
+      setStatus('找到 ' + result.nodes.length + ' 個節點、' + result.links.length + ' 個關係（使用 ' + esc(result.model || (result.provider === 'claude' ? 'Claude' : 'Gemini')) + (result.retries ? '，忙碌重試 ' + result.retries + ' 次' : '') + '）', 'okmsg');
     }
     buildCandidates(result);
   } catch (e) {
